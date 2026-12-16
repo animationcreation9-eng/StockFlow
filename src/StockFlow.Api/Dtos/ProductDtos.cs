@@ -12,4 +12,5 @@ public string Sku { get; init; } = "";
 public string Name { get; init; } = "";
 [Range(0.01, 1_000_000)] public decimal Price { get; init; }
 [Range(0, int.MaxValue)] public int Quantity { get; init; }
+    public string? Description { get; internal set; }
 }
