@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using StockFlow.Application.Dtos;
 
 
 namespace StockFlow.Api.Dtos;

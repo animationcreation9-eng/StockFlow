@@ -1,79 +1,53 @@
-using System.Reflection.Metadata.Ecma335;
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using StockFlow.Api.Models;
+using StockFlow.Api.Security;
+using StockFlow.Application.Dtos;
+using StockFlow.Application.Interfaces;
+using StockFlow.Infrastructure.Security;
 namespace StockFlow.Api.Controllers;
 
-
-
-using Asp.Versioning;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
-using StockFlow.Api.Dtos;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
-public class ProductsController(AppDbContext db) : ControllerBase
-{[HttpPost]
-    public async Task<IActionResult> Create(ProductCreateDto dto)
-    {
-        var p = new Product
-        {
-            Sku = dto.Sku,
-            Name = dto.Name,
-            Description = dto.Description,
-            Price = dto.Price,
-            Quantity = dto.Quantity,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        };
-        db.Products.Add(p);
-        await db.SaveChangesAsync();
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = p.Id },
-            new
-            {
-                message = "Produit ajouté avec succès",
-                product = p.ToReadDto()
-            }
-        );
-    }
+[Authorize] // fermé par défaut
+public class ProductsController(IProductService service) : ControllerBase
+{
+    [AllowAnonymous]
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ProductReadDto>>> GetAll()
-    {
-        var items = await db.Products.AsNoTracking()
-        .OrderBy(p => p.Name).ToListAsync();
-        return Ok(items.Select(p => p.ToReadDto()));
-    }
-    [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, ProductUpdateDto dto)
-    {
-        var p = await db.Products.FindAsync(id); // entité suivie
-        if (p is null) return NotFound();
-        p.Name = dto.Name; p.Price = dto.Price; p.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(); // UPDATE ciblé
-        return Ok(new {
-            message = "Produit mis a jour avec succes",
-            product = p.ToReadDto()
-        });
-    }
+    public async Task<ActionResult<IReadOnlyList<ProductReadDto>>> GetAll(
+    [FromQuery] string? search, [FromQuery] bool activeOnly, CancellationToken ct)
+    //=> Ok(await service.GetAllAsync(search, activeOnly, ct));
+    => Ok(await service.GetAllAsync(ct));
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<IEnumerable<ProductReadDto>>>GetById(int id)
+    public async Task<ActionResult<ProductReadDto>> GetById(int id, CancellationToken ct)
+    => Ok(await service.GetByIdAsync(id, ct));
+    [HttpGet("{id:int}/details")] // prix d'achat : connecté
+    public async Task<ActionResult<ProductDetailsDto>> GetDetails(int id, CancellationToken ct)
+    => Ok(await service.GetDetailsAsync(id, ct));
+    [HttpGet("low-stock")]
+    public async Task<ActionResult<IReadOnlyList<ProductReadDto>>> GetLowStock(CancellationToken ct)
+    => Ok(await service.GetLowStockAsync(ct));
+    [Authorize(Policy = Policies.CanManageCatalog)]
+    [HttpPost]
+    public async Task<ActionResult<ProductReadDto>> Create(ProductCreateDto dto, CancellationToken ct)
     {
-        var p = await db.Products.FindAsync(id);
-        if (p is null) return NotFound();
-        return Ok(p.ToReadDto());
-        
+        var created = await service.CreateAsync(dto, ct);
+        return CreatedAtAction(nameof(GetById), new { id = created.Id, version = "1.0" }, created);
     }
-     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id){
-      var p = await db.Products.FindAsync(id);
-      if (p is null) return NotFound();
-      db.Products.Remove(p);
-      await db.SaveChangesAsync();
-      return Ok(new {message = "Produit supprimé avec succès"});
-      }}
-
-
-   
+    [Authorize(Policy = Policies.CanManageCatalog)]
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, ProductUpdateDto dto, CancellationToken ct)
+    {
+        await service.UpdateAsync(id, dto, ct);
+        return NoContent();
+    }
+    [Authorize(Roles = Roles.Admin)]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await service.DeleteAsync(id, ct);
+        return NoContent();
+    }
+}

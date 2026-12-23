@@ -1,7 +1,10 @@
-@host = http://localhost:5047
+@host = http://localhost:5269
+
 GET {{host}}/api/products
 Accept: application/json
 ###
 GET {{host}}/api/products/2
 ###
 GET {{host}}/api/products/sku/prd-003
+
+###
