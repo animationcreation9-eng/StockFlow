@@ -2,7 +2,9 @@
 using StockFlow.Domain.Enums;
 using StockFlow.Domain.Exceptions;
 using static StockFlow.Domain.Exceptions.DomainException;
+
 namespace StockFlow.Domain.Tests;
+
 
 public class UserTests
 {

@@ -4,7 +4,7 @@ using StockFlow.Domain.Exceptions;
 using static StockFlow.Domain.Exceptions.DomainException;
 namespace StockFlow.Api.Errors;
 
-public class DomainExceptionHandler(IProblemDetailsService pds) : IExceptionHandler
+public class DomainExceptionHandler(IProblemDetailsService pds, ILogger<DomainExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext ctx,
     Exception ex, CancellationToken ct)
@@ -19,6 +19,7 @@ public class DomainExceptionHandler(IProblemDetailsService pds) : IExceptionHand
         };
         if (status == 0) return false;
         ctx.Response.StatusCode = status;
+        logger.LogWarning("Refus métier {Status} sur {Method} {Path} : {Reason}", status, ctx.Request.Method, ctx.Request.Path, ex.Message);
         var pd = new ProblemDetails { Status = status, Title = title, Detail = ex.Message };
         return await pds.TryWriteAsync(new() { HttpContext = ctx, ProblemDetails = pd });
     }
