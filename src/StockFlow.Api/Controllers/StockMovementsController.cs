@@ -5,6 +5,7 @@ using StockFlow.Api.Security;
 using StockFlow.Infrastructure.Security;
 namespace StockFlow.Api.Controllers;
 
+using StockFlow.Api.Extensions;
 using StockFlow.Application.Dtos;
 using StockFlow.Application.Interfaces;
 [ApiController]
@@ -13,13 +14,14 @@ using StockFlow.Application.Interfaces;
 [Authorize]
 public class StockMovementsController(IStockService stock) : ControllerBase
 {
-[Authorize(Policy = Policies.CanMoveStock)]
-[HttpPost]
-public async Task<ActionResult<MovementResultDto>> Record(int productId,
-MovementCreateDto dto, CancellationToken ct)
-=> Ok(await stock.RecordMovementAsync(productId, dto, User.GetUserId(), ct)); // signé
-[HttpGet]
-public async Task<ActionResult<IReadOnlyList<MovementReadDto>>> History(int productId,
-CancellationToken ct)
-=> Ok(await stock.GetHistoryAsync(productId, ct));
+    [Authorize(Policy = Policies.CanMoveStock)]
+    [HttpPost]
+    [EvictCatalog]
+    public async Task<ActionResult<MovementResultDto>> Record(int productId,
+    MovementCreateDto dto, CancellationToken ct)
+    => Ok(await stock.RecordMovementAsync(productId, dto, User.GetUserId(), ct)); // signé
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<MovementReadDto>>> History(int productId,
+    CancellationToken ct)
+    => Ok(await stock.GetHistoryAsync(productId, ct));
 }

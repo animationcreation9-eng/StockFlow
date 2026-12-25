@@ -1,10 +1,10 @@
-
 using AutoMapper;
 using StockFlow.Application.Dtos;
 using StockFlow.Application.Interfaces;
 using StockFlow.Domain.Entities;
 using StockFlow.Domain.Exceptions;
 using static StockFlow.Domain.Exceptions.DomainException;
+
 
 namespace StockFlow.Application.Services;
 
@@ -14,10 +14,8 @@ public class ProductService(
     IUnitOfWork uow,
     IMapper mapper) : IProductService
 {
-    public async Task<List<ProductReadDto>> GetAllAsync(
-        CancellationToken ct)
-        => mapper.Map<List<ProductReadDto>>(
-            await products.GetAllAsync(ct));
+    public Task<PagedResult<ProductReadDto>> GetPagedAsync(ProductQuery query, CancellationToken ct)
+ => products.GetPagedAsync(query, ct);
 
     public async Task<ProductReadDto> GetByIdAsync(
         int id,
@@ -80,23 +78,11 @@ public class ProductService(
         await uow.SaveChangesAsync(ct);
     }
 
-    public async Task DeleteAsync(
-        int id,
-        CancellationToken ct)
-    {
-        var p = await products.GetByIdAsync(id, ct)
-            ?? throw new NotFoundException("Produit", id);
-
-        products.Delete(p);
-
-        await uow.SaveChangesAsync(ct);
-    }
-
     public async Task<int> RecordMovementAsync(
-        int productId,
-        MovementCreateDto dto,
-        int? userId,
-        CancellationToken ct)
+     int productId,
+     MovementCreateDto dto,
+     int? userId,
+     CancellationToken ct)
     {
         var p = await products.GetByIdAsync(productId, ct)
             ?? throw new NotFoundException(

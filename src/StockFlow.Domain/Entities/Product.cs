@@ -19,6 +19,43 @@ public class Product
     public Category Category { get; set; } = null!;
     public ICollection<ProductSupplier> ProductSuppliers { get; set; } = [];
     public ICollection<StockMovement> Movements { get; set; } = [];
+    public static Product Create(
+    string sku,
+    string name,
+    string? description,
+    decimal price,
+    int initialQuantity,
+    int reorderLevel,
+    int categoryId)
+    {
+        if (string.IsNullOrWhiteSpace(sku))
+            throw new BusinessRuleException("Le SKU est obligatoire");
+
+        if (string.IsNullOrWhiteSpace(name))
+            throw new BusinessRuleException("Le nom du produit est obligatoire");
+
+        if (price < 0)
+            throw new BusinessRuleException("Le prix ne peut pas être négatif");
+
+        if (initialQuantity < 0)
+            throw new BusinessRuleException("La quantité initiale ne peut pas être négative");
+
+        if (categoryId <= 0)
+            throw new BusinessRuleException("Catégorie invalide");
+
+        return new Product
+        {
+            Sku = sku,
+            Name = name,
+            Description = description,
+            Price = price,
+            Quantity = initialQuantity,
+            ReorderLevel = reorderLevel,
+            CategoryId = categoryId,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+    }
 
 
     public StockMovement ApplyMovement(MovementType type, int quantity,
