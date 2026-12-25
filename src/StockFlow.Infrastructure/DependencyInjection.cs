@@ -1,31 +1,23 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using StockFlow.Application.Interfaces;
-using StockFlow.Application.Services;
-using StockFlow.Infrastructure.Persistence;
 using StockFlow.Infrastructure.Repositories;
 using StockFlow.Infrastructure.Security;
-
 namespace StockFlow.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static void AddInfrastructureServices(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services,
+    IConfiguration config)
     {
         services.AddDbContext<AppDbContext>(o =>
-        o.UseSqlServer(config.GetConnectionString("Default")));
-
-        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        o.UseSqlServer(config.GetConnectionString("Default"),
+        sql => sql.EnableRetryOnFailure())); // nouveau : coupures passagères
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
-        services.AddSingleton<IPasswordService, PasswordService>(); // sans état : Singleton
+        services.AddSingleton<IPasswordService, PasswordService>();
         services.AddSingleton<ITokenService, TokenService>();
-
-        services.AddScoped<IStockService, StockService>();
-        services.AddScoped<IStockRepository, StockRepository>();
-
-
+        return services;
     }
 }
